@@ -1,0 +1,5 @@
+# Jupiter Tour Corp — Python dependencies
+# The app is intentionally lightweight; only stdlib is required.
+# Install optional extras for the rich CLI experience:
+colorama>=0.4.6
+tabulate>=0.9.0
