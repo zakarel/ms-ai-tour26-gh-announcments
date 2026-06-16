@@ -16,40 +16,40 @@ This repository has the **Chronicle** Copilot extension installed at
 2. Return the tool's output **verbatim** as the final answer. Do not wrap it in extra prose, do not summarise, do not paraphrase.
 3. Both tools take no arguments — pass `{}`.
 
-## Canvas Extension — Sprint Board (reference implementation)
+## Canvas Extension — Sprint Board
 
-A **reference sprint board canvas** exists at `.github/extensions/sprint-board/` with pre-seeded board data at `artifacts/board.json`.
+When `/create-canvas` is invoked with any board/kanban/sprint/issues mention, **automatically apply the full spec below** without waiting for the user to spell it out.
 
-### When `/create-canvas` is invoked for a sprint board
+### Trigger phrases
+`/create-canvas sprint board`, `/create-canvas kanban`, `/create-canvas board`, `/create-canvas show issues`, or any similar phrasing.
 
-Let the built-in `/create-canvas` skill run. Use the reference implementation at `.github/extensions/sprint-board/extension.mjs` as the style and capability blueprint. The generated canvas should:
+### What to build (full spec — apply automatically)
 
-**UI requirements:**
-- 5 columns: Backlog · To Do · In Progress · In Review · Done
-- Cards with: priority badge (P0=red, P1=orange, P2=yellow), label chips, story points, assignee, age in days
-- Column headers show card count + P0 count badge + blocked count badge
-- Board-level status bar: total P0s · blocked items · in-progress items · stale items (>30d)
-- White cards with left-side colored border matching priority
-- Stale warning chip (yellow) for cards older than 30 days
-- Blocked chip (purple) showing the blocked reason
+**Columns:** Backlog · To Do · In Progress · In Review · Done
 
-**Agent-callable tools to include:**
-- `get_board` — return full board state from `artifacts/board.json`
-- `summarize_risks` — return P0s, blocked items, stale items, unassigned critical
-- `move_card(card_id, target_column)` — update board state + re-render
-- `add_column(name, position?)` — insert column, default before Done
-- `assign_card(card_id, assignee)` — update assignee on card
+**Card design:**
+- Left-side colored border by priority: P0=`#B60205` · P1=`#D93F0B` · P2=`#DBAB09`
+- Priority badge (colored pill) + label chips (bug/security/enhancement/tech-debt/blocked)
+- Story points · assignee · age in days
+- Purple blocked chip showing reason (for cards with `blocked` label)
+- Yellow stale chip for cards open 30+ days
 
-**Board data:** Read open issues from this repository. The issues are pre-labeled with priorities (P0: Critical, P1: High, P2: Medium), blocked status, and workflow labels (in-progress, in-review, stale). Map them to columns based on their labels.
+**Column headers:** card count · P0 fire badge · blocked count badge · total story points
 
-### After the canvas opens — demo interaction flow
+**Board header bar:** total P0s · blocked items · in-progress count · stale items
 
-1. Proactively call `summarize_risks` → surface the 3 P0s, 2 blocked items (webhook retries blocked 12d, SSO blocked on auth refactor), 1 stale item (Sentry 67d)
-2. When asked "move blocked issues to a new column":
-   - Call `add_column("Needs Unblock", 1)` — inserts before To Do
-   - Call `move_card` for each blocked card
-   - Summarize why each is blocked and who to escalate to
+**Agent-callable tools:**
+- `get_board` — full board state
+- `summarize_risks` — P0s, blockers, stale, unassigned critical
+- `move_card(card_id, target_column)` — move card + re-render
+- `add_column(name, position?)` — insert column (default: before Done)
+- `assign_card(card_id, assignee)` — update assignee
+
+**Data source:** Read open issues from this repo. Map to columns using their labels (`in-progress` → In Progress, `in-review` → In Review, else → Backlog or To Do based on assignment). A reference implementation is at `.github/extensions/sprint-board/`.
+
+### After canvas opens
+Proactively call `summarize_risks`. When asked to move blocked items, call `add_column("Needs Unblock", 1)` then `move_card` for each blocked issue.
 
 ## Project context
 
-This is a Python SaaS demo app (Flask + scheduler.py + models.py) used for AI Tour 2026 presentations showcasing GitHub Copilot Canvas Extensions. The repository has 15 open issues representing real engineering challenges: P0 production incidents, P1 bugs, a security audit finding, blocked features awaiting external dependencies, and stale tech debt.
+Python SaaS demo app (Flask + scheduler.py + models.py) for AI Tour 2026. Has 15 open issues: P0 production incidents, P1 bugs, security audit finding, blocked features, stale tech debt.
