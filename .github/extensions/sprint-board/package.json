@@ -1,0 +1,13 @@
+{
+  "name": "sprint-board",
+  "version": "1.0.0",
+  "description": "Sprint board canvas — live Kanban for GitHub Copilot App with agent-callable capabilities",
+  "type": "module",
+  "main": "extension.mjs",
+  "scripts": {
+    "start": "node extension.mjs"
+  },
+  "dependencies": {
+    "@github/copilot-sdk": "^0.3.0"
+  }
+}
