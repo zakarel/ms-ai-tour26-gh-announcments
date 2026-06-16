@@ -16,29 +16,40 @@ This repository has the **Chronicle** Copilot extension installed at
 2. Return the tool's output **verbatim** as the final answer. Do not wrap it in extra prose, do not summarise, do not paraphrase.
 3. Both tools take no arguments — pass `{}`.
 
-## Sprint Board Canvas (Canvas Extension demo)
+## Canvas Extension — Sprint Board (reference implementation)
 
-This repository also has a **Sprint Board** canvas extension at `.github/extensions/sprint-board/`.
+A **reference sprint board canvas** exists at `.github/extensions/sprint-board/` with pre-seeded board data at `artifacts/board.json`.
 
-When the user says anything like "open sprint board", "show me the board", "open the kanban", `/create-canvas sprint board`, or "what's blocking the team":
+### When `/create-canvas` is invoked for a sprint board
 
-**Immediately open the sprint board canvas** and use these tools:
+Let the built-in `/create-canvas` skill run. Use the reference implementation at `.github/extensions/sprint-board/extension.mjs` as the style and capability blueprint. The generated canvas should:
 
-- `get_board` — retrieve full board state (always call first)
-- `summarize_risks` — P0s, blockers, stale items, unassigned critical issues
-- `move_card` — move a card between columns
-- `add_column` — add a new column (e.g. "Needs Unblock")
-- `assign_card` — assign a card to a team member
-- `add_card` — add a new issue to the board
+**UI requirements:**
+- 5 columns: Backlog · To Do · In Progress · In Review · Done
+- Cards with: priority badge (P0=red, P1=orange, P2=yellow), label chips, story points, assignee, age in days
+- Column headers show card count + P0 count badge + blocked count badge
+- Board-level status bar: total P0s · blocked items · in-progress items · stale items (>30d)
+- White cards with left-side colored border matching priority
+- Stale warning chip (yellow) for cards older than 30 days
+- Blocked chip (purple) showing the blocked reason
 
-**Demo flow:**
-1. Open canvas → it shows the full Kanban board with real-looking issues
-2. Call `summarize_risks` proactively → surface P0s, blockers, stale items
-3. When asked "move blocked issues to a new column":
-   - Call `add_column` with name `"Needs Unblock"` at position 1
-   - Call `move_card` for `issue-8` and `issue-9` → target `"Needs Unblock"`
-   - Summarize why each item is blocked
+**Agent-callable tools to include:**
+- `get_board` — return full board state from `artifacts/board.json`
+- `summarize_risks` — return P0s, blocked items, stale items, unassigned critical
+- `move_card(card_id, target_column)` — update board state + re-render
+- `add_column(name, position?)` — insert column, default before Done
+- `assign_card(card_id, assignee)` — update assignee on card
+
+**Board data:** Read open issues from this repository. The issues are pre-labeled with priorities (P0: Critical, P1: High, P2: Medium), blocked status, and workflow labels (in-progress, in-review, stale). Map them to columns based on their labels.
+
+### After the canvas opens — demo interaction flow
+
+1. Proactively call `summarize_risks` → surface the 3 P0s, 2 blocked items (webhook retries blocked 12d, SSO blocked on auth refactor), 1 stale item (Sentry 67d)
+2. When asked "move blocked issues to a new column":
+   - Call `add_column("Needs Unblock", 1)` — inserts before To Do
+   - Call `move_card` for each blocked card
+   - Summarize why each is blocked and who to escalate to
 
 ## Project context
 
-This is a Python SaaS demo app (Flask + scheduler.py + models.py) used for AI Tour 2026 presentations showcasing GitHub Copilot Canvas Extensions. The sprint board issues reflect real engineering challenges (P0 incidents, DST regressions, blocked platform dependencies, stale tech debt).
+This is a Python SaaS demo app (Flask + scheduler.py + models.py) used for AI Tour 2026 presentations showcasing GitHub Copilot Canvas Extensions. The repository has 15 open issues representing real engineering challenges: P0 production incidents, P1 bugs, a security audit finding, blocked features awaiting external dependencies, and stale tech debt.
